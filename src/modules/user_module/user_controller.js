@@ -1,4 +1,4 @@
-const UserSchema = require("../../shared models/User_model");
+const UserSchema = require("../../models/User_model.js");
 const {
   validationForRegisterSchema,
   validationForLogin,
@@ -9,6 +9,7 @@ const jwt = require("jsonwebtoken");
 const { sendUniversalMail } = require("../../utils/email.js");
 // 1. REQUEST PASSWORD RESET (FORGOT PASSWORD VIEW)
 const crypto = require("crypto"); // 🧠 CRITICAL FIX: Don't forget to import crypto!
+const mongoose = require("mongoose");
 
 const registerNewUser = async (req, res) => {
   const { error, value } = validationForRegisterSchema.validate(req.body);
@@ -128,23 +129,88 @@ const LoginUser = async (req, res) => {
   }
 };
 
-const editMyProfile = async (req, res) => {
+const getMyProfile = async (req, res) => {
   try {
-    const { error, value } = validationForUpdateProfile.validate(req.body);
-    if (error) {
-      return res.status(400).json({ message: error.details[0].message });
-    }
-
     const userId = req.user.id;
+
     const thePerson = await UserSchema.findById(userId).select("-password");
+
     if (!thePerson) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    const updatedProfile = await UserSchema.findByIdAndUpdate(userId, value, {
-      new: true,
-      runValidators: true,
-    }).select("-password");
+    return res.status(200).json({
+      message: "User info retrieved successfully",
+      user: thePerson,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: err.message || err });
+  }
+};
+
+
+const editMyProfile = async (req, res) => {
+  try {
+    const { error, value } = validationForUpdateProfile.validate(req.body);
+
+    if (error) {
+      return res
+        .status(400)
+        .json({ message: error.details[0]?.message || error.message });
+    }
+
+    const userId = req.user.id;
+    const { email, username, phone } = value;
+
+    const conditions = [];
+    if (email) conditions.push({ email });
+    if (username) conditions.push({ username });
+    if (phone) conditions.push({ phone });
+
+    if (conditions.length > 0) {
+      // Find any OTHER user who matches any of these unique values
+      const existingUser = await UserSchema.findOne({
+        _id: { $ne: new mongoose.Types.ObjectId(userId) },
+        $or: conditions,
+      });
+
+      if (existingUser) {
+        if (email && existingUser.email.toLowerCase() === email.toLowerCase()) {
+          return res.status(400).json({ message: "Email is already taken" });
+        }
+        if (
+          username &&
+          existingUser.username.toLowerCase() === username.toLowerCase()
+        ) {
+          return res.status(400).json({ message: "Username is already taken" });
+        }
+
+        if (phone) {
+          const cleanExistingPhone = existingUser.phone.replace(/[^0-9]/g, "");
+          const cleanInputPhone = phone.replace(/[^0-9]/g, "");
+          if (
+            cleanExistingPhone.endsWith(cleanInputPhone) ||
+            cleanInputPhone.endsWith(cleanExistingPhone)
+          ) {
+            return res
+              .status(400)
+              .json({ message: "Phone number is already taken" });
+          }
+        }
+      }
+    }
+
+    // Update the profile now that validation passed safely
+    const updatedProfile = await UserSchema.findByIdAndUpdate(
+      userId,
+      { $set: value },
+      { new: true, runValidators: true },
+    ).select("-password");
+
+    if (!updatedProfile) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
     return res.status(200).json({
       message: "Profile updated successfully",
@@ -152,7 +218,7 @@ const editMyProfile = async (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ message: err });
+    return res.status(500).json({ message: err.message || err });
   }
 };
 
@@ -292,6 +358,7 @@ module.exports = {
   registerNewUser,
   LoginUser,
   editMyProfile,
+  getMyProfile,
   changePassword,
   passLink,
   resetPassword,

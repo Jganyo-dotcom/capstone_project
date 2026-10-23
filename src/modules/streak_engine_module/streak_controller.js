@@ -1,6 +1,6 @@
-const Reward = require("../../shared models/reward_model");
-const streak_model = require("../../shared models/streak_model");
-const Goal = require("../../shared models/goal_model");
+const Reward = require("../../models/reward_model");
+const streak_model = require("../../models/streak_model");
+const Goal = require("../../models/goal_model");
 const mongoose = require("mongoose");
 
 // Helper: difference in whole days between two dates
@@ -56,7 +56,7 @@ async function updateStreak(req, res) {
     // Step 3: Frequency-aware streak logging
     if (step.frequency === "Daily") {
       const alreadyLogged = streak.completedDates?.some(
-        (d) => new Date(d).getTime() === today.getTime()
+        (d) => new Date(d).getTime() === today.getTime(),
       );
       if (!alreadyLogged) {
         streak.completedDates.push(today);
@@ -69,7 +69,7 @@ async function updateStreak(req, res) {
     } else if (step.frequency === "Weekly") {
       const weekStart = getWeekStart(today);
       const alreadyLogged = streak.completedWeeks?.some(
-        (d) => new Date(d).getTime() === weekStart.getTime()
+        (d) => new Date(d).getTime() === weekStart.getTime(),
       );
       if (!alreadyLogged) {
         streak.completedWeeks.push(weekStart);
@@ -166,7 +166,7 @@ const getStreaks = async (req, res, next) => {
       "Fetching streak for user:",
       req.user.id,
       "goal:",
-      req.params.goalId
+      req.params.goalId,
     );
     const goalId = req.params.goalId;
 

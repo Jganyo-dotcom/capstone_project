@@ -8,7 +8,7 @@ const morgan = require("morgan");
 const notiRoute = require("./src/modules/notification & reward module/noti_route");
 const CreateRoute = require("./src/modules/Goal_managent_module/student_goal_route");
 const streakRoute = require("./src/modules/streak_engine_module/student_route");
-require("./src/shared models/cron");
+require("./src/utils/cron");
 const cors = require("cors");
 
 // npm install cors

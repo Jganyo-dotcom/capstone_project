@@ -1,8 +1,8 @@
 const Joi = require("joi");
-const GoalModel = require("../../shared models/goal_model.js");
-const UserModel = require("../../shared models/User_model.js");
+const GoalModel = require("../../models/goal_model.js");
+const UserModel = require("../../models/User_model.js");
 const wp = require("web-push");
-const streak_model = require("../../shared models/streak_model.js");
+const streak_model = require("../../models/streak_model.js");
 const {
   sendDailyNoti,
 } = require("../notification & reward module/controller.js");
@@ -76,7 +76,6 @@ const addStep = async (req, res, next) => {
 
 const updateStep = async (req, res, next) => {
   try {
-    console.log("i am hit");
     const goal = await GoalModel.findOne({
       _id: req.params.goalId,
       user: req.user.id,
@@ -179,7 +178,7 @@ const getGoals = async (req, res, next) => {
   try {
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.max(parseInt(req.query.limit) || 10, 1);
-    const filter = { user: req.user.id };
+    const filter = { user: req.user.id, nature: "Ongoing" };
     const total = await GoalModel.countDocuments(filter);
     const goals = await GoalModel.find(filter)
       .sort({ createdAt: -1 })
