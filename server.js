@@ -15,7 +15,7 @@ const cors = require("cors");
 
 app.use(
   cors({
-    origin: ["https://focuset.netlify.app", "https://focuset.ctrlcreatelabs.vip"], // allowed origins
+    origin: ["https://focuset.netlify.app", "https://focuset.ctrlcreatelabs.vip","http://localhost:5173/"], // allowed origins
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH"], // allowed HTTP methods
     allowedHeaders: ["Content-Type", "Authorization"], // allow bearer token header
     credentials: true, // if you want cookies or auth headers to be sent
